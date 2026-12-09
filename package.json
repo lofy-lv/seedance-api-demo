@@ -1,0 +1,22 @@
+{
+  "name": "seedance-api-demo",
+  "version": "1.0.0",
+  "description": "Text-to-video demo on the BytePlus ModelArk Seedance API: async tasks, polling, webhooks and cost estimates.",
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "generate": "node src/cli.js",
+    "quote": "node src/quote.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.5",
+    "express": "^4.21.2"
+  },
+  "author": "Sebin Mathew",
+  "license": "MIT"
+}

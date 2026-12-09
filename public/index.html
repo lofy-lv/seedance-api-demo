@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Seedance Video API Demo</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 640px; margin: 40px auto; padding: 0 16px; color: #1d1d1f; }
+  h1 { font-size: 1.4rem; margin-bottom: 4px; }
+  p.sub { color: #666; margin-top: 0; }
+  label { display: block; font-weight: 600; margin: 14px 0 4px; }
+  textarea, select { width: 100%; padding: 8px; font: inherit; border: 1px solid #ccc; border-radius: 6px; box-sizing: border-box; }
+  .row { display: flex; gap: 12px; }
+  .row > div { flex: 1; }
+  button { margin-top: 16px; padding: 10px 18px; font: inherit; border: 0; border-radius: 6px; background: #1d1d1f; color: #fff; cursor: pointer; }
+  button:disabled { opacity: .5; cursor: default; }
+  .estimate { margin-top: 12px; color: #444; }
+  .status { margin-top: 20px; padding: 12px; background: #f5f5f7; border-radius: 6px; white-space: pre-line; }
+  .error { background: #fdecea; color: #8a1c1c; }
+  video { width: 100%; margin-top: 12px; border-radius: 6px; }
+</style>
+</head>
+<body>
+<h1>Seedance Video API Demo</h1>
+<p class="sub">Text-to-video on BytePlus ModelArk: async task, webhook or polling, and cost per clip.</p>
+
+<label for="prompt">Prompt</label>
+<textarea id="prompt" rows="3">A paper boat sailing down a rainy street at night, neon reflections, slow camera follow</textarea>
+
+<div class="row">
+  <div>
+    <label for="resolution">Resolution</label>
+    <select id="resolution"><option>480p</option><option selected>720p</option><option>1080p</option></select>
+  </div>
+  <div>
+    <label for="ratio">Ratio</label>
+    <select id="ratio"><option selected>16:9</option><option>9:16</option><option>1:1</option><option>4:3</option></select>
+  </div>
+  <div>
+    <label for="duration">Seconds</label>
+    <select id="duration"><option>4</option><option selected>5</option><option>8</option><option>10</option></select>
+  </div>
+</div>
+
+<div class="estimate" id="estimate"></div>
+<button id="go">Generate video</button>
+<div id="out"></div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+
+  async function updateEstimate() {
+    const q = new URLSearchParams({ resolution: $('resolution').value, duration: $('duration').value });
+    const r = await fetch('/api/estimate?' + q);
+    const e = await r.json();
+    $('estimate').textContent = r.ok
+      ? `Estimated cost: ~${e.tokens.toLocaleString()} tokens ≈ $${e.usd} (AED ${e.aed})`
+      : e.error;
+  }
+  ['resolution', 'duration'].forEach((id) => $(id).addEventListener('change', updateEstimate));
+  updateEstimate();
+
+  function show(text, isError) {
+    $('out').innerHTML = '';
+    const div = document.createElement('div');
+    div.className = 'status' + (isError ? ' error' : '');
+    div.textContent = text;
+    $('out').appendChild(div);
+    return div;
+  }
+
+  $('go').addEventListener('click', async () => {
+    $('go').disabled = true;
+    try {
+      const r = await fetch('/api/videos', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          prompt: $('prompt').value,
+          resolution: $('resolution').value,
+          ratio: $('ratio').value,
+          duration: Number($('duration').value),
+        }),
+      });
+      const created = await r.json();
+      if (!r.ok) throw new Error(created.error);
+
+      // Check every 3 seconds. The server answers from webhook data when it has it.
+      while (true) {
+        const t = await (await fetch('/api/videos/' + created.id)).json();
+        if (t.error) throw new Error(t.error);
+        const box = show(`Task ${t.id}\nStatus: ${t.status}`);
+        if (t.status === 'succeeded') {
+          box.textContent += `\nBilled: ${t.cost.tokens.toLocaleString()} tokens = $${t.cost.usd} (AED ${t.cost.aed})`;
+          const v = document.createElement('video');
+          v.src = t.content.video_url; v.controls = true;
+          $('out').appendChild(v);
+          break;
+        }
+        if (t.status === 'failed' || t.status === 'expired') throw new Error(`Task ${t.status}. ${t.error?.message || ''}`);
+        await new Promise((res) => setTimeout(res, 3000));
+      }
+    } catch (err) {
+      show(err.message, true);
+    } finally {
+      $('go').disabled = false;
+    }
+  });
+</script>
+</body>
+</html>
