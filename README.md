@@ -11,7 +11,7 @@ It covers the parts of an AI API integration that customers usually ask about:
 
 There is also a **mock mode**, so you can run the whole flow without an API key or quota.
 
-**Live demo (mock mode):** LIVE_URL_PLACEHOLDER. The public site simulates the API so visitors can try the flow without being billed; run it locally with a key for real videos.
+**Live demo (mock mode):** [sebin-seedance-demo.vercel.app](https://sebin-seedance-demo.vercel.app). The public site simulates the API so visitors can try the flow without being billed; run it locally with a key for real videos.
 
 ## Quick start
 
