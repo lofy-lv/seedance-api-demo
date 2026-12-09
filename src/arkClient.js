@@ -73,7 +73,7 @@ export async function createVideoTask({ prompt, resolution = '720p', ratio = '16
 
 // Read a task's current status (and the video URL once it has succeeded).
 export async function getTask(id) {
-  if (config.mock) return getMockTask(id);
+  if (config.mock) return getMockTask(id, config.model);
   return request('GET', `/contents/generations/tasks/${encodeURIComponent(id)}`);
 }
 

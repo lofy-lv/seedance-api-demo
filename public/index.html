@@ -17,12 +17,14 @@
   .estimate { margin-top: 12px; color: #444; }
   .status { margin-top: 20px; padding: 12px; background: #f5f5f7; border-radius: 6px; white-space: pre-line; }
   .error { background: #fdecea; color: #8a1c1c; }
+  .banner { padding: 10px 12px; background: #fff7e0; border-radius: 6px; font-size: .9rem; }
   video { width: 100%; margin-top: 12px; border-radius: 6px; }
 </style>
 </head>
 <body>
 <h1>Seedance Video API Demo</h1>
 <p class="sub">Text-to-video on BytePlus ModelArk: async task, webhook or polling, and cost per clip.</p>
+<div class="banner" id="banner" hidden>Mock mode: this public demo simulates the ModelArk API, so no real video is made and nothing is billed. Run it locally with an API key for real videos. <a href="https://github.com/lofy-lv/seedance-api-demo">Code on GitHub</a></div>
 
 <label for="prompt">Prompt</label>
 <textarea id="prompt" rows="3">A paper boat sailing down a rainy street at night, neon reflections, slow camera follow</textarea>
@@ -59,6 +61,7 @@
   }
   ['resolution', 'duration'].forEach((id) => $(id).addEventListener('change', updateEstimate));
   updateEstimate();
+  fetch('/api/info').then((r) => r.json()).then((i) => { if (i.mock) $('banner').hidden = false; }).catch(() => {});
 
   function show(text, isError) {
     $('out').innerHTML = '';
@@ -92,9 +95,13 @@
         const box = show(`Task ${t.id}\nStatus: ${t.status}`);
         if (t.status === 'succeeded') {
           box.textContent += `\nBilled: ${t.cost.tokens.toLocaleString()} tokens = $${t.cost.usd} (AED ${t.cost.aed})`;
-          const v = document.createElement('video');
-          v.src = t.content.video_url; v.controls = true;
-          $('out').appendChild(v);
+          if (t.mock) {
+            box.textContent += '\n(Mock mode: with a real key, the video plays here.)';
+          } else {
+            const v = document.createElement('video');
+            v.src = t.content.video_url; v.controls = true;
+            $('out').appendChild(v);
+          }
           break;
         }
         if (t.status === 'failed' || t.status === 'expired') throw new Error(`Task ${t.status}. ${t.error?.message || ''}`);

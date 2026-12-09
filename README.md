@@ -11,6 +11,8 @@ It covers the parts of an AI API integration that customers usually ask about:
 
 There is also a **mock mode**, so you can run the whole flow without an API key or quota.
 
+**Live demo (mock mode):** LIVE_URL_PLACEHOLDER. The public site simulates the API so visitors can try the flow without being billed; run it locally with a key for real videos.
+
 ## Quick start
 
 ```bash
@@ -54,7 +56,9 @@ Your app                         ModelArk
 | File | Purpose |
 |---|---|
 | `src/arkClient.js` | All API calls: create task, get task, wait for task, retries, error messages |
-| `src/server.js` | Express server: create/read endpoints and the webhook receiver |
+| `src/app.js` | Express app: create/read endpoints and the webhook receiver |
+| `src/server.js` | Starts the app locally (`npm start`) |
+| `api/index.js`, `vercel.json` | Runs the same app as a Vercel function |
 | `src/cost.js` | Token estimate, USD/AED cost and margin |
 | `src/cli.js` | Command-line demo |
 | `src/quote.js` | Reseller price sheet |
@@ -84,6 +88,12 @@ What to tell a customer:
 - **Every retry of a prompt is a new clip.** Get the prompt right on short 480p clips before making the final version.
 - **The bill uses the real number.** The estimate is for quoting; the task result returns `usage.total_tokens`, and that is what is charged.
 - **Prices change.** Check the ModelArk pricing page before quoting; `PRICE_PER_M_TOKENS` in `.env` keeps the demo in line.
+
+## Deploying to Vercel
+
+Import the repo in Vercel and set the environment variable `MOCK=1`. Every request is routed to `api/index.js`, which runs the same Express app. Mock tasks keep their details in the task ID, so they work across serverless instances.
+
+Don't put a real `ARK_API_KEY` on a public deployment: anyone with the link could generate videos billed to your account. If you need real calls online, add authentication first.
 
 ## Troubleshooting
 
